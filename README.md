@@ -74,6 +74,10 @@ node scripts/build.mjs
 - 折扣时间表和法定节假日为本地静态判断，需随官方规则变化更新。
 - 不同版本的 DSH 或百炼 CLI 输出若有变化，可能需要适配。
 
+## 关键词
+
+阿里云百炼、阿里百炼、百炼、百炼大模型、Model Studio、百炼 Token Plan、Token Plan 个人版、百炼额度查询、百炼套餐用量、百炼配额监控、百炼用量、百炼 CLI、`bl usage token-plan`、通义千问、千问、Qwen、DeepSeek、DeepSeek V4.1 Flash、DeepSeek Harness、DeepSeek Harness 插件、DSH 插件、额度监控、用量监控、配额查询、空闲时段折扣、夜间折扣。
+
 ## License
 
 MIT。见 [LICENSE](./LICENSE)。

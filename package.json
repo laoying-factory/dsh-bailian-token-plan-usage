@@ -12,6 +12,27 @@
   "bugs": {
     "url": "https://github.com/laoying-factory/dsh-bailian-token-plan-usage/issues"
   },
+  "keywords": [
+    "阿里云百炼",
+    "阿里百炼",
+    "百炼",
+    "百炼大模型",
+    "Model Studio",
+    "Token Plan",
+    "百炼额度查询",
+    "百炼套餐用量",
+    "百炼配额监控",
+    "百炼 CLI",
+    "bl usage token-plan",
+    "通义千问",
+    "千问",
+    "Qwen",
+    "DeepSeek",
+    "DeepSeek Harness",
+    "DSH 插件",
+    "额度监控",
+    "用量监控"
+  ],
   "type": "module",
   "main": "./index.js",
   "exports": {
