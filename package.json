@@ -1,0 +1,52 @@
+{
+  "name": "dsh-bailian-token-plan-usage",
+  "description": "Shows Bailian Token Plan quota usage as a compact floating strip in the top-right corner of DeepSeek Harness Web.",
+  "version": "1.2.1",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laoying-factory/dsh-bailian-token-plan-usage.git"
+  },
+  "homepage": "https://github.com/laoying-factory/dsh-bailian-token-plan-usage#readme",
+  "bugs": {
+    "url": "https://github.com/laoying-factory/dsh-bailian-token-plan-usage/issues"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "scripts/build.mjs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-responsive"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs"
+  }
+}
