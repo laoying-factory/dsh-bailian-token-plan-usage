@@ -1,11 +1,14 @@
 /** Host half: a read-only, owner-only endpoint around the local Bailian CLI. */
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 const ROUTE = '/api/bailian-token-plan-usage'
 const CLI = 'bl'
 const CLI_ARGS = ['usage', 'token-plan', '--output', 'json']
 const CLI_TIMEOUT_MS = 20_000
 const CLI_MAX_BUFFER = 1024 * 1024
+const CONSOLE_SESSION_EXPIRED = /Console session is not logged in or has expired/i
 const WINDOW_FIELD = /^per(\d+)(Hour|Day|Week|Month)(Percentage|ResetTime)$/
 const UNIT_WEIGHT = { Hour: 1, Day: 24, Week: 168, Month: 720 }
 
@@ -41,12 +44,49 @@ export function apply(ctx) {
 }
 
 /**
+ * Windows npm installs CLI shims as `.cmd` files, which child_process.execFile
+ * cannot start directly. Run the shim through the system command interpreter
+ * while keeping the same argument list for every platform.
+ */
+function resolveCliInvocation() {
+  if (process.platform !== 'win32') return { command: CLI, args: CLI_ARGS }
+  const env = process.env
+  const dirs = (env.PATH ?? env.Path ?? '')
+    .split(';')
+    .map(dir => dir.trim().replace(/^"|"$/g, ''))
+    .filter(Boolean)
+  if (env.APPDATA) dirs.push(join(env.APPDATA, 'npm'))
+  const shim = dirs
+    .flatMap(dir => ['bl.cmd', 'bl.exe'].map(name => join(dir, name)))
+    .find(candidate => existsSync(candidate))
+  return {
+    command: env.ComSpec ?? env.COMSPEC ?? 'cmd.exe',
+    args: ['/d', '/s', '/c', shim ?? CLI, ...CLI_ARGS],
+  }
+}
+
+/**
  * Run `bl usage token-plan --output json` and turn the normalized CLI fields
  * into the quota windows presented by the Client.
+ *
+ * When the Console session has expired, the CLI records the rejected token
+ * and asks for the command to be run again so it can renew the Console Token
+ * before sending the next request. Retry once here so that a background poll
+ * does not surface that transient error in the widget.
  */
-function readUsage() {
+async function readUsage() {
+  try {
+    return await readUsageOnce()
+  } catch (error) {
+    if (!CONSOLE_SESSION_EXPIRED.test(errorMessage(error))) throw error
+    return readUsageOnce()
+  }
+}
+
+function readUsageOnce() {
   return new Promise((resolve, reject) => {
-    execFile(CLI, CLI_ARGS, {
+    const invocation = resolveCliInvocation()
+    execFile(invocation.command, invocation.args, {
       encoding: 'utf8',
       timeout: CLI_TIMEOUT_MS,
       maxBuffer: CLI_MAX_BUFFER,

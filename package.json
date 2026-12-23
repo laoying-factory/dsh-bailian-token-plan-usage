@@ -1,7 +1,7 @@
 {
   "name": "dsh-bailian-token-plan-usage",
   "description": "Shows Bailian Token Plan quota usage as a compact floating strip in the top-right corner of DeepSeek Harness Web.",
-  "version": "1.2.1",
+  "version": "1.3.1",
   "private": true,
   "license": "MIT",
   "repository": {

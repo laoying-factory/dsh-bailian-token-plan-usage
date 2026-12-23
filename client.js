@@ -11,6 +11,7 @@ window.__ModuleLoader__.load({
     const POPOVER_ID = 'token-plan-usage-popover'
     const POLL_MS = 30_000
     const DISCOUNT_TICK_MS = 30_000
+    const MS_PER_DAY = 24 * 60 * 60 * 1000
     const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
     const DEEPSEEK_PEAK_HOURS = [[9, 12], [14, 18]]
     const CHINA_STATUTORY_HOLIDAY_RANGES = [
@@ -48,8 +49,8 @@ window.__ModuleLoader__.load({
       'badge.ariaError': '套餐用量读取失败，点击查看详情',
       'badge.ariaStale': '套餐用量读取失败，显示上次成功值 {value}。点击查看详情',
       'badge.ariaNoData': '套餐用量暂无数据，点击查看详情',
-      'badge.ariaValue': '{window}：已用 {used}，剩余 {remaining}。点击查看详情',
-      'badge.tooltipValue': '{window}：已用 {used} · 剩余 {remaining} · 重置时间 {reset} · 点击查看详情',
+      'badge.ariaValue': '{window}：已用 {used}，剩余 {remaining}，重置倒计时：{countdown}，平均每天可用 {daily}。点击查看详情',
+      'badge.tooltipValue': '{window}：已用 {used} · 剩余 {remaining} · 重置倒计时：{countdown} · 平均每天可用 {daily} · 重置时间 {reset} · 点击查看详情',
       'badge.tooltipError': '读取失败：{message} · 点击查看详情',
       'badge.tooltipStale': '读取失败：{message} · 上次成功值 {used} · 点击查看详情',
       'badge.tooltipLoading': '正在读取套餐用量…',
@@ -76,6 +77,13 @@ window.__ModuleLoader__.load({
       'quota.remaining': '剩余额度',
       'quota.limit': '额度上限',
       'quota.reset': '重置时间',
+      'quota.resetCountdown': '距离重置',
+      'quota.resetDay': '还有 {days} 天',
+      'quota.resetDays': '还有 {days} 天',
+      'quota.resetLessThanDay': '不足 1 天',
+      'quota.resetImminent': '即将重置',
+      'quota.dailyAverage': '平均每天可用',
+      'quota.dailyRule': '平均每天可用 = 剩余额度 ÷ 距重置天数；不足 1 天按 1 天计。',
       'quota.notApplicable': '—',
       'footer.source': '数据来源：bl usage token-plan --output json',
       'footer.readOnly': '仅只读展示，不会修改账户。',
@@ -92,8 +100,8 @@ window.__ModuleLoader__.load({
       'badge.ariaError': 'Token Plan usage read failed. Click for details',
       'badge.ariaStale': 'Token Plan usage read failed; showing last successful value {value}. Click for details',
       'badge.ariaNoData': 'No Token Plan usage data. Click for details',
-      'badge.ariaValue': '{window}: {used} used, {remaining} remaining. Click for details',
-      'badge.tooltipValue': '{window}: {used} used · {remaining} remaining · resets at {reset} · click for details',
+      'badge.ariaValue': '{window}: {used} used, {remaining} remaining, reset countdown: {countdown}, daily average: {daily}. Click for details',
+      'badge.tooltipValue': '{window}: {used} used · {remaining} remaining · reset countdown: {countdown} · daily average: {daily} · resets at {reset} · click for details',
       'badge.tooltipError': 'Read failed: {message} · click for details',
       'badge.tooltipStale': 'Read failed: {message} · last successful value {used} · click for details',
       'badge.tooltipLoading': 'Reading plan usage…',
@@ -120,6 +128,13 @@ window.__ModuleLoader__.load({
       'quota.remaining': 'Remaining',
       'quota.limit': 'Quota limit',
       'quota.reset': 'Reset time',
+      'quota.resetCountdown': 'Reset countdown',
+      'quota.resetDay': '{days} day',
+      'quota.resetDays': '{days} days',
+      'quota.resetLessThanDay': 'under 1 day',
+      'quota.resetImminent': 'imminent',
+      'quota.dailyAverage': 'Daily average',
+      'quota.dailyRule': 'Daily average = remaining quota ÷ days to reset; under 1 day counts as 1 day.',
       'quota.notApplicable': '—',
       'footer.source': 'Source: bl usage token-plan --output json',
       'footer.readOnly': 'Read-only display; your account is not modified.',
@@ -194,6 +209,9 @@ window.__ModuleLoader__.load({
       progressFill: { height: '100%', borderRadius: 999 },
       stats: {
         display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, margin: 0,
+      },
+      paceStats: {
+        display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, margin: 0,
       },
       stat: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 },
       statLabel: { color: 'var(--dsw-alias-label-secondary)', fontSize: 11, lineHeight: 1.3 },
@@ -416,9 +434,13 @@ window.__ModuleLoader__.load({
       const snapshot = state.snapshot
       const windows = snapshot?.windows ?? []
       const primary = primaryWindow(windows)
+      const now = Date.now()
       const used = windowUsedPercent(primary)
       const remaining = windowRemainingPercent(primary)
       const windowName = primary === undefined ? undefined : windowLabel(primary, t)
+      const primaryReset = windowResetInfo(primary, now)
+      const countdown = formatResetCountdown(primaryReset, t)
+      const dailyAverage = formatDailyAverage(primaryReset, t)
       const updatedAt = snapshot === null ? null : formatDateTime(snapshot.fetchedAt, t)
       const stale = state.error !== null && snapshot !== null
 
@@ -439,6 +461,7 @@ window.__ModuleLoader__.load({
       else {
         ariaLabel = t('badge.ariaValue', {
           window: windowName, used: formatPercent(used), remaining: formatPercent(remaining),
+          countdown, daily: dailyAverage,
         })
       }
 
@@ -453,6 +476,8 @@ window.__ModuleLoader__.load({
           window: windowName,
           used: formatPercent(used),
           remaining: formatPercent(remaining),
+          countdown,
+          daily: dailyAverage,
           reset: formatDateTime(primary.resetTime, t),
         })
       } else tooltip = t('badge.tooltipNoData')
@@ -475,7 +500,7 @@ window.__ModuleLoader__.load({
           t(state.loading ? 'status.updatedAtRefreshing' : 'status.updatedAt', { time: updatedAt }))
       }
 
-      const cards = windows.map((window, index) => renderWindow(window, index, t))
+      const cards = windows.map((window, index) => renderWindow(window, index, t, now))
 
       return h(Portal, null,
         h('div', {
@@ -535,16 +560,18 @@ window.__ModuleLoader__.load({
           : snapshot === null ? null : h('div', { style: styles.empty }, t('empty.noData')),
         h('div', { style: styles.footer },
           h('div', null, t('footer.source')),
+          h('div', null, t('quota.dailyRule')),
           h('div', null, t('footer.readOnly')))) : null))
     }
 
-    function renderWindow(window, index, t) {
+    function renderWindow(window, index, t, now) {
       const label = windowLabel(window, t)
       const usedPercent = windowUsedPercent(window)
       const remainingPercent = windowRemainingPercent(window)
       const limitPercent = finiteNumber(window.limitPercent)
         ?? (usedPercent === undefined ? undefined : 100)
       const barValue = usedPercent === undefined ? null : Math.max(0, Math.min(100, usedPercent))
+      const reset = windowResetInfo(window, now)
 
       return h('section', {
         key: window.key ?? String(index),
@@ -573,6 +600,9 @@ window.__ModuleLoader__.load({
         stat(t('quota.used'), formatPercent(usedPercent), t),
         stat(t('quota.remaining'), formatPercent(remainingPercent), t),
         stat(t('quota.limit'), formatPercent(limitPercent), t)),
+      h('dl', { style: styles.paceStats },
+        stat(t('quota.resetCountdown'), formatResetCountdown(reset, t), t),
+        stat(t('quota.dailyAverage'), formatDailyAverage(reset, t), t)),
       h('div', { style: styles.resetRow },
         h('span', { style: styles.statLabel }, t('quota.reset')),
         h('span', { style: styles.resetValue }, formatDateTime(window.resetTime, t))))
@@ -605,6 +635,52 @@ window.__ModuleLoader__.load({
       if (remaining !== undefined) return remaining
       const used = windowUsedPercent(window)
       return used === undefined ? undefined : Math.max(0, 100 - used)
+    }
+
+    /**
+     * Round the remaining time up to whole days so the countdown and the
+     * denominator of the daily average always match. Under one day uses a
+     * one-day denominator; a reached/reset-pending timestamp has no rate.
+     */
+    function windowResetInfo(window, now) {
+      if (window === undefined) return null
+      const resetAt = timestampOf(window.resetTime)
+      if (resetAt === undefined) return null
+      const remainingMs = resetAt - now
+      if (remainingMs <= 0) return { phase: 'imminent', days: null, dailyAveragePercent: undefined }
+      const days = Math.max(1, Math.ceil(remainingMs / MS_PER_DAY))
+      const remaining = windowRemainingPercent(window)
+      return {
+        phase: remainingMs < MS_PER_DAY ? 'lessThanDay' : 'days',
+        days,
+        dailyAveragePercent: remaining === undefined ? undefined : remaining / days,
+      }
+    }
+
+    function formatResetCountdown(info, t) {
+      if (info === null) return t('quota.notApplicable')
+      if (info.phase === 'imminent') return t('quota.resetImminent')
+      if (info.phase === 'lessThanDay') return t('quota.resetLessThanDay')
+      return t(info.days === 1 ? 'quota.resetDay' : 'quota.resetDays', { days: info.days })
+    }
+
+    function formatDailyAverage(info, t) {
+      if (info === null || info.dailyAveragePercent === undefined) return t('quota.notApplicable')
+      return formatDailyPercent(info.dailyAveragePercent)
+    }
+
+    function formatDailyPercent(value) {
+      if (typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 0.05) return '<0.1%'
+      return formatPercent(value)
+    }
+
+    function timestampOf(value) {
+      if (typeof value === 'number' && Number.isFinite(value)) return value
+      if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Date.parse(value)
+        return Number.isFinite(parsed) ? parsed : undefined
+      }
+      return undefined
     }
 
     function stat(label, value, t) {

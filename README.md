@@ -7,8 +7,10 @@
 ## 功能
 
 - 在 DSH Web 右上角显示一个小型胶囊，展示当前消耗最多的配额窗口。
-- 点击展开所有配额窗口：已用额度、剩余额度、额度上限（100%）、重置时间、刷新状态和读取错误。
-- 每 30 秒只读轮询本机 `bl usage token-plan --output json`。
+- 点击展开所有配额窗口：已用额度、剩余额度、额度上限（100%）、重置时间、距离重置（剩余天数）、平均每天可用（剩余额度 ÷ 向上取整的距重置天数，不足 1 天按 1 天计；已到期显示“即将重置”，无重置时间显示 `—`）、刷新状态和读取错误。
+- 胶囊的 tooltip 与无障碍文本同步显示当前主导窗口的距离重置和平均每天可用。
+- 每 30 秒只读轮询本机 `bl usage token-plan --output json`；Host 侧兼容 Windows 与 Linux 的 `bl` 调用。
+- 若读取时遇到 `Console session is not logged in or has expired`，Host 侧自动重试一次，触发百炼 CLI 自动续期，避免周期性闪报错。
 - 读取失败时保留上一次成功数据，并显示错误标记；不会把失败当成 0。
 - 窄屏自动缩成图标和百分比，不占用右侧边栏。
 - **折扣时段提示**：北京时间进入 DeepSeek 空闲折扣时段时，胶囊变成与百炼网页折扣标签相同的浅绿色（底色 `#DCFCE7`、文字/图标 `#016630`）。
@@ -32,6 +34,7 @@ Qwen3.8 的夜间 4 折窗口包含在 DeepSeek 的空闲时段内，所以小�
 
 - DeepSeek Harness Web（当前已在 `0.3.0-rc.3` 上测试）。
 - 本机已安装并登录百炼 CLI `bl`，且能执行 `bl usage token-plan --output json`。
+- Windows 与 Linux 均可；Windows 下会自动查找 npm 安装的 `bl.cmd` / `bl.exe` 并通过命令行解释器调用。
 - 当前主要按 Token Plan 个人版测试；其他版本的返回结构如有差异，可能需要适配。
 
 插件不会保存 API Key，不调用任何写入接口，也不会把用量数据发到 DSH 之外。
@@ -84,4 +87,4 @@ MIT。见 [LICENSE](./LICENSE)。
 
 ## English
 
-A small local plugin for DeepSeek Harness Web that shows Bailian Token Plan quota usage as a compact floating pill in the top-right corner. It polls the local `bl usage token-plan --output json` command every 30 seconds, exposes only owner-only local data, and turns light green during the published DeepSeek off-peak discount window. Not affiliated with Alibaba Cloud or DeepSeek.
+A small local plugin for DeepSeek Harness Web that shows Bailian Token Plan quota usage as a compact floating pill in the top-right corner. The popover lists each window's used, remaining, limit, reset time, days until reset, and average daily available percentage (remaining quota ÷ days to reset, with under one day counted as one day). It polls the local `bl usage token-plan --output json` command every 30 seconds, retries once when the Bailian Console session has expired so the CLI can renew it, exposes only owner-only local data, works on Windows and Linux, and turns light green during the published DeepSeek off-peak discount window. Not affiliated with Alibaba Cloud or DeepSeek.

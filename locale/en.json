@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Token Plan usage",
-    "description": "Shows Bailian Token Plan quota usage as a compact floating strip in the top-right corner. On phone-width screens it shrinks to an icon and percentage; clicking it expands each quota window's used quota, remaining quota, 100% quota limit, and reset time. It polls the local `bl usage token-plan --output json` command every 30 seconds, keeps the last successful result when a read fails, and is read-only. During the Beijing-time off-peak discount window (weekday lunch, after 18:00, weekends and statutory holidays), the pill turns the same light green as Bailian's discount badge. It no longer occupies the right sidebar."
+    "description": "Shows Bailian Token Plan quota usage as a compact floating strip in the top-right corner. On phone-width screens it shrinks to an icon and percentage; clicking it expands each quota window's used quota, remaining quota, 100% quota limit, reset time, days until reset, and an estimated average daily available percentage (remaining quota ÷ days to reset, with under one day counted as one day). It polls the local `bl usage token-plan --output json` command every 30 seconds, keeps the last successful result when a read fails, and is read-only. During the Beijing-time off-peak discount window (weekday lunch, after 18:00, weekends and statutory holidays), the pill turns the same light green as Bailian's discount badge. It no longer occupies the right sidebar."
   }
 }
